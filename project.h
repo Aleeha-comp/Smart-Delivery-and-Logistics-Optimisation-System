@@ -84,6 +84,9 @@ bool increaseTraffic(int a, int b, int extraCost);
 void displayRoads();
 int shortestPath(int start, int finish, int path[], int& pathCount);
 void compareStrategies(int vehicleID);
+bool isValidLocation(int location);
+bool updateRoadCost(int a, int b, int newCost);
+int getRoadCost(int a, int b);
 
 bool enqueueEvent(int type, int first, int second, int value);
 bool dequeueEvent(Event& e);
