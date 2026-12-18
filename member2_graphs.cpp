@@ -1,6 +1,9 @@
 #include <iostream>
 #include <climits>
+#include <stdexcept>
+#include <exception>
 #include "project.h"
+
 using namespace std;
 
 int road[MAX_LOCATIONS][MAX_LOCATIONS];
@@ -351,4 +354,13 @@ void compareStrategies(int vehicleID){
     }
 
     cout << "\nNote: Nearest destination is a greedy heuristic.\n";
+}
+
+// SAFE ADDITION
+int safeAdd(int a, int b) {
+    if (a < 0 || b < 0 || a >= INF || b >= INF ||a > INF - b) {
+        throw overflow_error("Travel cost exceeds the allowed limit.");
+    }
+
+    return a + b;
 }

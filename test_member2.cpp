@@ -98,6 +98,32 @@ int main(){
 
     // Traffic on a blocked road
     increaseTraffic(3, 4, 5);
+
+    cout << "\n========== STRATEGY TESTING ==========\n";
+
+    addVehicle(101, 100, 0);
+
+    addPackage(201, 1, 5, 1, 50, 0);
+    addPackage(202, 2, 5, 2, 40, 0);
+    addPackage(203, 5, 5, 3, 30, 0);
+
+    // Assign packages to vehicle
+    Package* p;
+
+    p = findPackage(201);
+    p->status = 1;
+    p->vehicleID = 101;
+
+    p = findPackage(202);
+    p->status = 1;
+    p->vehicleID = 101;
+
+    p = findPackage(203);
+    p->status = 1;
+    p->vehicleID = 101;
+
+    // Compare strategies
+    compareStrategies(101);
     
     return 0;
 }
