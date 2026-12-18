@@ -8,6 +8,20 @@ int currentTime = 0;
 int main(){
     initializeRoads();
 
+    cout << "\n========== LOCATION NAME TESTING ==========\n";
+
+    setLocationName(0, "Warehouse");
+    setLocationName(1, "Main Market");
+    setLocationName(2, "University");
+    setLocationName(3, "Hospital");
+    setLocationName(4, "Airport");
+    setLocationName(5, "Shopping Mall");
+
+    displayRoads();
+
+    cout << "\nLocation 0: " << getLocationName(0) << endl;
+    cout << "Location 3: " << getLocationName(3) << endl;
+
     // Add roads
     addRoad(0, 1, 4);
     addRoad(0, 2, 7);
@@ -29,14 +43,7 @@ int main(){
     int cost = shortestPath(0, 5, path, pathCount);
 
     cout << "\nShortest Path: ";
-
-    for (int i = 0; i < pathCount; i++){
-        cout << path[i];
-
-        if (i < pathCount - 1){
-            cout << " -> ";
-        }
-    }
+    displayPath(path, pathCount);
 
     cout << "\nTotal Cost: " << cost << endl;
 
@@ -67,13 +74,7 @@ int main(){
     }
 
     else{
-        for (int i = 0; i < pathCount; i++){
-            cout << path[i];
-
-            if (i < pathCount - 1)
-                cout << " -> ";
-        }
-
+        displayPath(path, pathCount);
         cout << "\nNew Total Cost: " << cost;
     }
 
@@ -103,9 +104,9 @@ int main(){
 
     addVehicle(101, 100, 0);
 
-    addPackage(201, 1, 5, 1, 50, 0);
-    addPackage(202, 2, 5, 2, 40, 0);
-    addPackage(203, 5, 5, 3, 30, 0);
+    addPackage(201, 5, 5, 1, 50, 0);
+    addPackage(202, 1, 5, 2, 40, 0);
+    addPackage(203, 2, 5, 3, 30, 0);
 
     // Assign packages to vehicle
     Package* p;
@@ -124,6 +125,23 @@ int main(){
 
     // Compare strategies
     compareStrategies(101);
-    
+
+    cout << "\n========== GET ROAD COST TESTING ==========\n";
+
+    // 1. Existing road
+    cout << "Cost of road 0-1: " << getRoadCost(0, 1) << endl;
+
+    // 2. Another existing road
+    cout << "Cost of road 2-4: " << getRoadCost(2, 4) << endl;
+
+    // 3. Blocked road
+    cout << "Cost of blocked road 3-4: " << getRoadCost(3, 4) << endl;
+
+    // 4. Road that was never added
+    cout << "Cost of nonexistent road 0-5: " << getRoadCost(0, 5) << endl;
+
+    // 5. Invalid location
+    cout << "Cost of invalid road 15-2: " << getRoadCost(15, 2) << endl;
+
     return 0;
 }

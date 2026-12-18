@@ -1,9 +1,19 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
+#include <string>
+using namespace std;
+
 const int MAX_LOCATIONS = 10;
 const int MAX_EVENTS = 50;
 const int INF = 1000000;
+
+const int LOW_TRAFFIC = 0;
+const int MEDIUM_TRAFFIC = 1;
+const int HIGH_TRAFFIC = 2;
+
+extern string locationNames[MAX_LOCATIONS];
+extern int traffic[MAX_LOCATIONS][MAX_LOCATIONS];
 
 struct Package {
     int id;
@@ -87,6 +97,14 @@ void compareStrategies(int vehicleID);
 bool isValidLocation(int location);
 bool updateRoadCost(int a, int b, int newCost);
 int getRoadCost(int a, int b);
+
+void initializeLocationNames();
+bool setLocationName(int location, string name);
+string getLocationName(int location);
+void displayPath(int path[], int pathCount);
+bool setTrafficCondition(int a, int b, int level);
+int getTrafficCondition(int a, int b);
+int getEffectiveRoadCost(int a, int b);
 
 bool enqueueEvent(int type, int first, int second, int value);
 bool dequeueEvent(Event& e);

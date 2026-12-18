@@ -1,12 +1,12 @@
 #include <iostream>
-#include <climits>
 #include <stdexcept>
-#include <exception>
 #include "project.h"
 
 using namespace std;
 
 int road[MAX_LOCATIONS][MAX_LOCATIONS];
+string locationNames[MAX_LOCATIONS];
+int traffic[MAX_LOCATIONS][MAX_LOCATIONS];
 
 // VALIDATE LOCATION
 bool isValidLocation(int location){
@@ -24,8 +24,12 @@ void initializeRoads(){
             else{
                 road[i][j] = INF;
             }
+            
+            traffic[i][j] = LOW_TRAFFIC;
         }
     }
+
+    initializeLocationNames();
 }
 
 // ADD ROAD
@@ -117,6 +121,63 @@ bool increaseTraffic(int a, int b, int extraCost){
     return true;
 }
 
+// SET TRAFFIC CONDITION
+bool setTrafficCondition(int a, int b, int level){
+    if (!isValidLocation(a) || !isValidLocation(b) ||
+    a == b || level < LOW_TRAFFIC || level > HIGH_TRAFFIC){
+
+        cout << "Invalid traffic information.\n";
+        return false;
+    }
+
+    if (road[a][b] == INF){
+        cout << "Road does not exist or is blocked.\n";
+        return false;
+    }
+
+    traffic[a][b] = level;
+    traffic[b][a] = level;
+
+    cout << "Traffic condition updated successfully.\n";
+    return true;
+}
+
+// GET TRAFFIC CONDITION
+int getTrafficCondition(int a, int b){
+    if (!isValidLocation(a) || !isValidLocation(b)){
+        return -1;
+    }
+
+    if (road[a][b] == INF){
+        return -1;
+    }
+
+    return traffic[a][b];
+}
+
+// GET EFFECTIVE ROAD COST
+int getEffectiveRoadCost(int a, int b){
+    if (!isValidLocation(a) || !isValidLocation(b)){
+        return INF;
+    }
+
+    if (road[a][b] == INF){
+        return INF;
+    }
+
+    int extraCost = 0;
+
+    if (traffic[a][b] == MEDIUM_TRAFFIC){
+        extraCost = 3;
+    }
+    else if (traffic[a][b] == HIGH_TRAFFIC){
+        extraCost = 7;
+    }
+
+    return road[a][b] + extraCost;
+}
+
+
 // DISPLAY ROAD NETWORK
 void displayRoads(){
     bool found = false;
@@ -126,10 +187,9 @@ void displayRoads(){
     for (int i = 0; i < MAX_LOCATIONS; i++){
         for (int j = i + 1; j < MAX_LOCATIONS; j++){
             if (road[i][j] != INF){
-                cout << "Location " << i
-                     << " <-> Location " << j
-                     << " | Cost: " << road[i][j]
-                     << "\n";
+                cout << locationNames[i] << " <-> "
+                    << locationNames[j]
+                    << " | Cost: " << road[i][j] << endl;
 
                 found = true;
             }
@@ -363,4 +423,48 @@ int safeAdd(int a, int b) {
     }
 
     return a + b;
+}
+
+// Initialize default location names
+void initializeLocationNames(){
+    for (int i = 0; i < MAX_LOCATIONS; i++){
+        locationNames[i] = "Location " + to_string(i);
+    }
+}
+
+// Set a location name
+bool setLocationName(int location, string name){
+    if (!isValidLocation(location) || name.empty()){
+        cout << "Invalid location or name.\n";
+        return false;
+    }
+
+    locationNames[location] = name;
+
+    cout << "Location name updated successfully.\n";
+    return true;
+}
+
+// Get a location name
+string getLocationName(int location){
+    if (!isValidLocation(location)){
+        return "Invalid Location";
+    }
+
+    return locationNames[location];
+}
+
+void displayPath(int path[], int pathCount){
+    if (pathCount == 0){
+        cout << "No route available.";
+        return;
+    }
+
+    for (int i = 0; i < pathCount; i++){
+        cout << getLocationName(path[i]);
+
+        if (i < pathCount - 1){
+            cout << " -> ";
+        }
+    }
 }
