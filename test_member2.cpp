@@ -79,5 +79,25 @@ int main(){
 
     cout << endl;
 
+    cout << "\n--- INVALID INPUT TESTING ---\n";
+
+    // Invalid location
+    addRoad(15, 2, 5);
+
+    // Same starting and ending location
+    addRoad(2, 2, 5);
+
+    // Negative cost
+    addRoad(1, 4, -5);
+
+    // Update a road that does not exist
+    updateRoadCost(0, 5, 10);
+
+    // Block an already blocked road
+    blockRoad(3, 4);
+
+    // Traffic on a blocked road
+    increaseTraffic(3, 4, 5);
+    
     return 0;
 }
