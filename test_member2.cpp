@@ -3,6 +3,8 @@
 
 using namespace std;
 
+int currentTime = 0;
+
 int main(){
     initializeRoads();
 
