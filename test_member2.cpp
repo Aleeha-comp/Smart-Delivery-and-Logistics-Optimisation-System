@@ -40,5 +40,44 @@ int main(){
 
     cout << "\nTotal Cost: " << cost << endl;
 
+    // TEST 1: Update road cost
+    cout << "\n--- UPDATE ROAD ---\n";
+    updateRoadCost(0, 1, 10);
+
+    // TEST 2: Increase traffic
+    cout << "\n--- INCREASE TRAFFIC ---\n";
+    increaseTraffic(1, 2, 5);
+
+    // TEST 3: Block road
+    cout << "\n--- BLOCK ROAD ---\n";
+    blockRoad(3, 4);
+
+    // TEST 4: Display updated network
+    displayRoads();
+
+    // TEST 5: Find shortest path again
+    pathCount = 0;
+
+    cost = shortestPath(0, 5, path, pathCount);
+
+    cout << "\nNew Shortest Path: ";
+
+    if (cost == INF){
+        cout << "No route available.";
+    }
+
+    else{
+        for (int i = 0; i < pathCount; i++){
+            cout << path[i];
+
+            if (i < pathCount - 1)
+                cout << " -> ";
+        }
+
+        cout << "\nNew Total Cost: " << cost;
+    }
+
+    cout << endl;
+
     return 0;
 }
