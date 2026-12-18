@@ -238,11 +238,13 @@ void compareStrategies(int vehicleID){
     int optimizedCount = 0;
     int baselineCount = 0;
 
+    int optimizedUnreachable = 0;
+    int baselineUnreachable = 0;
+
     bool optimizedDone[MAX_LOCATIONS] = {false};
     bool baselineDone[MAX_LOCATIONS] = {false};
 
-    // OPTIMIZED STRATEGY
-    // Nearest destination first
+    // OPTIMIZED STRATEGY (Nearest destination first)
     for (int step = 0; step < MAX_LOCATIONS; step++){
         int bestDestination = -1;
         int bestDistance = INF;
@@ -251,11 +253,12 @@ void compareStrategies(int vehicleID){
 
         while (p != NULL){
             if (p->status == 1 && p->vehicleID == vehicleID &&
-            !optimizedDone[p->destination]){
+                isValidLocation(p->destination) && !optimizedDone[p->destination])
+            {
                 int path[MAX_LOCATIONS];
                 int count = 0;
 
-                int d = shortestPath(optimizedLocation, p->destination, path, count);
+                int d = shortestPath(optimizedLocation,p->destination,path,count);
 
                 if (d < bestDistance){
                     bestDistance = d;
@@ -278,24 +281,42 @@ void compareStrategies(int vehicleID){
         optimizedCount++;
     }
 
-    // BASELINE STRATEGY
-    // Package-list order
+    // Count unreachable destinations
     Package* p = packageHead;
 
     while (p != NULL){
-        if (p->status == 1 && p->vehicleID == vehicleID && 
-        !baselineDone[p->destination]){
-                
+        if (p->status == 1 && p->vehicleID == vehicleID &&
+            isValidLocation(p->destination) && !optimizedDone[p->destination])
+        {
+            optimizedUnreachable++;
+            optimizedDone[p->destination] = true;
+        }
+
+        p = p->next;
+    }
+
+    // BASELINE STRATEGY (Package-list order)
+    p = packageHead;
+
+    while (p != NULL){
+        if (p->status == 1 && p->vehicleID == vehicleID &&
+            isValidLocation(p->destination) && !baselineDone[p->destination])
+        {
+            baselineDone[p->destination] = true;
+
             int path[MAX_LOCATIONS];
             int count = 0;
 
-            int d = shortestPath(baselineLocation, p->destination, path, count);
+            int d = shortestPath(baselineLocation,p->destination,path,count);
 
             if (d != INF){
                 baselineCost += d;
                 baselineLocation = p->destination;
-                baselineDone[p->destination] = true;
                 baselineCount++;
+            }
+
+            else{
+                baselineUnreachable++;
             }
         }
 
@@ -305,14 +326,19 @@ void compareStrategies(int vehicleID){
     // DISPLAY RESULTS
     cout << "\n========== ROUTE ANALYSIS ==========\n";
 
+    cout << "\nVehicle ID: " << vehicleID << "\n";
+
     cout << "\nOptimized Strategy:\n";
     cout << "Destinations: " << optimizedCount << "\n";
     cout << "Total Travel Cost: " << optimizedCost << "\n";
+    cout << "Unreachable Destinations: " << optimizedUnreachable << "\n";
 
     cout << "\nBaseline Strategy:\n";
     cout << "Destinations: " << baselineCount << "\n";
     cout << "Total Travel Cost: " << baselineCost << "\n";
+    cout << "Unreachable Destinations: " << baselineUnreachable << "\n";
 
+    // PERFORMANCE COMPARISON
     cout << "\n========== PERFORMANCE ==========\n";
 
     if (baselineCost > 0){
@@ -324,5 +350,5 @@ void compareStrategies(int vehicleID){
         cout << "No baseline travel cost available.\n";
     }
 
-    cout << "Note: Nearest destination is a greedy heuristic.\n";
+    cout << "\nNote: Nearest destination is a greedy heuristic.\n";
 }
