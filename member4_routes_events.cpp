@@ -9,6 +9,29 @@ EventQueue eventQueue;
 
 bool enqueueEvent(int type, int first, int second, int value) {
     try {
+
+        // Validate event type
+        if (type < 1 || type > 4) {
+            cout << "Invalid event type.\n";
+            return false;
+        }
+
+        // Validate road locations
+        if (type == 1 || type == 2) {
+            if (first < 0 || first >= MAX_LOCATIONS ||
+                second < 0 || second >= MAX_LOCATIONS ||
+                first == second) {
+                cout << "Invalid road locations.\n";
+                return false;
+            }
+        }
+
+        // Validate traffic value
+        if (type == 2 && value <= 0) {
+            cout << "Invalid traffic value.\n";
+            return false;
+}
+
         if (eventQueue.count == MAX_EVENTS) {
             cout << "Event queue is full. Event was not added.\n";
             return false;
@@ -57,10 +80,17 @@ bool dequeueEvent(Event& e) {
 
 void displayRoute(int vehicleID, bool optimized) {
     try {
+        // Step 1: Validate vehicle
+
         Vehicle* v = findVehicle(vehicleID);
 
-        if (v == NULL) {
-            cout << "Vehicle not found.\n";
+        if (vehicleID <= 0 || v == NULL) {
+            cout << "Invalid vehicle ID or vehicle not found.\n";
+            return;
+        }
+
+        if (v->location < 0 || v->location >= MAX_LOCATIONS) {
+            cout << "Invalid vehicle location.\n";
             return;
         }
 
@@ -72,32 +102,41 @@ void displayRoute(int vehicleID, bool optimized) {
         cout << (optimized ? "\nProposed nearest-destination route: " :
                              "\nBaseline package-list route: ");
 
-        // Step 1: Display baseline route
+        // Step 2: Display baseline route
 
         if (!optimized) {
             Package* p = packageHead;
 
             while (p != NULL) {
-                if (p->status == 1 && p->vehicleID == vehicleID &&
-                    !visited[p->destination]) {
+                if (p->status == 1 && p->vehicleID == vehicleID) {
 
-                    int path[MAX_LOCATIONS], count = 0;
-                    int d = shortestPath(current, p->destination, path, count);
+                    if (p->destination < 0 ||
+                        p->destination >= MAX_LOCATIONS) {
+                        cout << "\nInvalid destination for package "
+                             << p->id << ".\n";
+                        p = p->next;
+                        continue;
+                    }
 
-                    if (d != INF) {
-                        for (int i = 0; i < count; i++) {
-                            if (i == 0 && foundAny) continue;
+                    if (!visited[p->destination]) {
+                        int path[MAX_LOCATIONS], count = 0;
+                        int d = shortestPath(current, p->destination, path, count);
 
-                            cout << path[i];
+                        if (d != INF) {
+                            for (int i = 0; i < count; i++) {
+                                if (i == 0 && foundAny) continue;
 
-                            if (i < count - 1)
-                                cout << " -> ";
+                                cout << path[i];
+
+                                if (i < count - 1)
+                                    cout << " -> ";
+                            }
+
+                            totalCost = safeAdd(totalCost, d);
+                            current = p->destination;
+                            visited[p->destination] = true;
+                            foundAny = true;
                         }
-
-                        totalCost = safeAdd(totalCost, d);
-                        current = p->destination;
-                        visited[p->destination] = true;
-                        foundAny = true;
                     }
                 }
 
@@ -105,7 +144,7 @@ void displayRoute(int vehicleID, bool optimized) {
             }
         }
 
-        // Step 2: Display optimized nearest-destination route
+        // Step 3: Display optimized nearest-destination route
 
         else {
             for (int step = 0; step < MAX_LOCATIONS; step++) {
@@ -115,15 +154,24 @@ void displayRoute(int vehicleID, bool optimized) {
                 Package* p = packageHead;
 
                 while (p != NULL) {
-                    if (p->status == 1 && p->vehicleID == vehicleID &&
-                        !visited[p->destination]) {
+                    if (p->status == 1 && p->vehicleID == vehicleID) {
 
-                        int path[MAX_LOCATIONS], count = 0;
-                        int d = shortestPath(current, p->destination, path, count);
+                        if (p->destination < 0 ||
+                            p->destination >= MAX_LOCATIONS) {
+                            cout << "\nInvalid destination for package "
+                                 << p->id << ".\n";
+                            p = p->next;
+                            continue;
+                        }
 
-                        if (d < bestDistance) {
-                            bestDistance = d;
-                            best = p->destination;
+                        if (!visited[p->destination]) {
+                            int path[MAX_LOCATIONS], count = 0;
+                            int d = shortestPath(current, p->destination, path, count);
+
+                            if (d < bestDistance) {
+                                bestDistance = d;
+                                best = p->destination;
+                            }
                         }
                     }
 
@@ -152,7 +200,7 @@ void displayRoute(int vehicleID, bool optimized) {
             }
         }
 
-        // Step 3: Display final route cost
+        // Step 4: Display final route cost
 
         if (!foundAny)
             cout << "No assigned destinations.";
@@ -166,7 +214,6 @@ void displayRoute(int vehicleID, bool optimized) {
         cout << "\nError displaying route: " << e.what() << endl;
     }
 }
-
 
 // 4. Complete vehicle deliveries
 
@@ -184,6 +231,11 @@ void completeDeliveries(int vehicleID) {
             return;
         }
 
+        if (v->location < 0 || v->location >= MAX_LOCATIONS) {
+            cout << "Invalid vehicle location.\n";
+            return;
+        }
+
         int deliveredNow = 0;
         int current = v->location;
         int runCost = 0;
@@ -198,15 +250,24 @@ void completeDeliveries(int vehicleID) {
             Package* p = packageHead;
 
             while (p != NULL) {
-                if (p->status == 1 && p->vehicleID == vehicleID &&
-                    !visited[p->destination]) {
+                if (p->status == 1 && p->vehicleID == vehicleID) {
 
-                    int path[MAX_LOCATIONS], count = 0;
-                    int d = shortestPath(current, p->destination, path, count);
+                    if (p->destination < 0 ||
+                        p->destination >= MAX_LOCATIONS) {
+                        cout << "Invalid destination for package "
+                             << p->id << ".\n";
+                        p = p->next;
+                        continue;
+                    }
 
-                    if (d < bestDistance) {
-                        bestDistance = d;
-                        best = p->destination;
+                    if (!visited[p->destination]) {
+                        int path[MAX_LOCATIONS], count = 0;
+                        int d = shortestPath(current, p->destination, path, count);
+
+                        if (d < bestDistance) {
+                            bestDistance = d;
+                            best = p->destination;
+                        }
                     }
                 }
 
@@ -282,7 +343,6 @@ void completeDeliveries(int vehicleID) {
     }
 }
 
-
 // 5. Process queued events
 
 void processEvents() {
@@ -294,7 +354,7 @@ void processEvents() {
 
         Event e;
 
-        // Step 1: Process each event from the queue
+        // Step 1: Process events from the queue
 
         while (dequeueEvent(e)) {
             try {
@@ -305,12 +365,18 @@ void processEvents() {
                     increaseTraffic(e.first, e.second, e.value);
                 }
                 else if (e.type == 3) {
+                    if (e.first <= 0) {
+                        cout << "Invalid vehicle ID for breakdown event.\n";
+                        continue;
+                    }
+
                     handleBreakdown(e.first);
                 }
                 else if (e.type == 4) {
                     Package* p = findPackage(e.first);
 
-                    if (p == NULL || p->status == 2 || p->status == 3 ||
+                    if (e.first <= 0 || p == NULL ||
+                        p->status == 2 || p->status == 3 ||
                         e.value < 1 || e.value > 4) {
 
                         cout << "Priority change could not be applied.\n";
@@ -336,6 +402,9 @@ void processEvents() {
                              << p->id << ".\n";
                     }
                 }
+                else {
+                    cout << "Unknown event type.\n";
+                }
             }
             catch (const exception& e) {
                 cout << "Error processing event: " << e.what() << endl;
@@ -353,7 +422,12 @@ void processEvents() {
                 int path[MAX_LOCATIONS], count = 0;
                 int distance = INF;
 
-                if (v != NULL && v->available) {
+                if (p->destination < 0 ||
+                    p->destination >= MAX_LOCATIONS) {
+                    cout << "Invalid destination for package "
+                         << p->id << ".\n";
+                }
+                else if (v != NULL && v->available) {
                     distance = shortestPath(
                         v->location,
                         p->destination,
