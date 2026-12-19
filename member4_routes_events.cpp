@@ -1,244 +1,397 @@
 #include <iostream>
+#include <stdexcept>
 using namespace std;
 #include "project.h"
 
 EventQueue eventQueue;
 
+// 1. Add an event to the queue
+
 bool enqueueEvent(int type, int first, int second, int value) {
-    if (eventQueue.count == MAX_EVENTS) {
-        cout << "Event queue is full. Event was not added.\n";
+    try {
+        if (eventQueue.count == MAX_EVENTS) {
+            cout << "Event queue is full. Event was not added.\n";
+            return false;
+        }
+
+        eventQueue.items[eventQueue.rear].type = type;
+        eventQueue.items[eventQueue.rear].first = first;
+        eventQueue.items[eventQueue.rear].second = second;
+        eventQueue.items[eventQueue.rear].value = value;
+
+        eventQueue.rear = (eventQueue.rear + 1) % MAX_EVENTS;
+        eventQueue.count++;
+
+        cout << "Event added to the queue.\n";
+        return true;
+    }
+    catch (const exception& e) {
+        cout << "Error adding event: " << e.what() << endl;
         return false;
     }
-
-    eventQueue.items[eventQueue.rear].type = type;
-    eventQueue.items[eventQueue.rear].first = first;
-    eventQueue.items[eventQueue.rear].second = second;
-    eventQueue.items[eventQueue.rear].value = value;
-    eventQueue.rear = (eventQueue.rear + 1) % MAX_EVENTS;
-    eventQueue.count++;
-    cout << "Event added to the queue.\n";
-    return true;
 }
+
+
+// 2. Remove an event from the queue
 
 bool dequeueEvent(Event& e) {
-    if (eventQueue.count == 0) return false;
+    try {
+        if (eventQueue.count == 0)
+            return false;
 
-    e = eventQueue.items[eventQueue.front];
-    eventQueue.front = (eventQueue.front + 1) % MAX_EVENTS;
-    eventQueue.count--;
-    return true;
+        e = eventQueue.items[eventQueue.front];
+
+        eventQueue.front = (eventQueue.front + 1) % MAX_EVENTS;
+        eventQueue.count--;
+
+        return true;
+    }
+    catch (const exception& e) {
+        cout << "Error removing event: " << e.what() << endl;
+        return false;
+    }
 }
 
+
+// 3. Display vehicle route
+
 void displayRoute(int vehicleID, bool optimized) {
-    Vehicle* v = findVehicle(vehicleID);
-    if (v == NULL) {
-        cout << "Vehicle not found.\n";
-        return;
-    }
+    try {
+        Vehicle* v = findVehicle(vehicleID);
 
-    int current = v->location;
-    int totalCost = 0;
-    bool visited[MAX_LOCATIONS] = {false};
-    bool foundAny = false;
-
-    cout << (optimized ? "\nProposed nearest-destination route: " :
-                         "\nBaseline package-list route: ");
-
-    if (!optimized) {
-        Package* p = packageHead;
-        while (p != NULL) {
-            if (p->status == 1 && p->vehicleID == vehicleID &&
-                !visited[p->destination]) {
-                int path[MAX_LOCATIONS], count = 0;
-                int d = shortestPath(current, p->destination, path, count);
-                if (d != INF) {
-                    for (int i = 0; i < count; i++) {
-                        if (i == 0 && foundAny) continue;
-                        cout << path[i];
-                        if (i < count - 1) cout << " -> ";
-                    }
-                    totalCost += d;
-                    current = p->destination;
-                    visited[p->destination] = true;
-                    foundAny = true;
-                }
-            }
-            p = p->next;
+        if (v == NULL) {
+            cout << "Vehicle not found.\n";
+            return;
         }
-    } else {
-        for (int step = 0; step < MAX_LOCATIONS; step++) {
-            int best = -1;
-            int bestDistance = INF;
+
+        int current = v->location;
+        int totalCost = 0;
+        bool visited[MAX_LOCATIONS] = {false};
+        bool foundAny = false;
+
+        cout << (optimized ? "\nProposed nearest-destination route: " :
+                             "\nBaseline package-list route: ");
+
+        // Step 1: Display baseline route
+
+        if (!optimized) {
             Package* p = packageHead;
 
             while (p != NULL) {
                 if (p->status == 1 && p->vehicleID == vehicleID &&
                     !visited[p->destination]) {
+
                     int path[MAX_LOCATIONS], count = 0;
                     int d = shortestPath(current, p->destination, path, count);
+
+                    if (d != INF) {
+                        for (int i = 0; i < count; i++) {
+                            if (i == 0 && foundAny) continue;
+
+                            cout << path[i];
+
+                            if (i < count - 1)
+                                cout << " -> ";
+                        }
+
+                        totalCost = safeAdd(totalCost, d);
+                        current = p->destination;
+                        visited[p->destination] = true;
+                        foundAny = true;
+                    }
+                }
+
+                p = p->next;
+            }
+        }
+
+        // Step 2: Display optimized nearest-destination route
+
+        else {
+            for (int step = 0; step < MAX_LOCATIONS; step++) {
+                int best = -1;
+                int bestDistance = INF;
+
+                Package* p = packageHead;
+
+                while (p != NULL) {
+                    if (p->status == 1 && p->vehicleID == vehicleID &&
+                        !visited[p->destination]) {
+
+                        int path[MAX_LOCATIONS], count = 0;
+                        int d = shortestPath(current, p->destination, path, count);
+
+                        if (d < bestDistance) {
+                            bestDistance = d;
+                            best = p->destination;
+                        }
+                    }
+
+                    p = p->next;
+                }
+
+                if (best == -1)
+                    break;
+
+                int path[MAX_LOCATIONS], count = 0;
+                shortestPath(current, best, path, count);
+
+                for (int i = 0; i < count; i++) {
+                    if (i == 0 && foundAny) continue;
+
+                    cout << path[i];
+
+                    if (i < count - 1)
+                        cout << " -> ";
+                }
+
+                totalCost = safeAdd(totalCost, bestDistance);
+                current = best;
+                visited[best] = true;
+                foundAny = true;
+            }
+        }
+
+        // Step 3: Display final route cost
+
+        if (!foundAny)
+            cout << "No assigned destinations.";
+
+        cout << "\nEstimated travel cost: " << totalCost << "\n";
+    }
+    catch (const overflow_error& e) {
+        cout << "\nRoute calculation error: " << e.what() << endl;
+    }
+    catch (const exception& e) {
+        cout << "\nError displaying route: " << e.what() << endl;
+    }
+}
+
+
+// 4. Complete vehicle deliveries
+
+void completeDeliveries(int vehicleID) {
+    try {
+        Vehicle* v = findVehicle(vehicleID);
+
+        if (v == NULL) {
+            cout << "Vehicle not found.\n";
+            return;
+        }
+
+        if (!v->available) {
+            cout << "This vehicle is unavailable and cannot complete deliveries.\n";
+            return;
+        }
+
+        int deliveredNow = 0;
+        int current = v->location;
+        int runCost = 0;
+        bool visited[MAX_LOCATIONS] = {false};
+
+        // Step 1: Find the nearest assigned destination
+
+        for (int step = 0; step < MAX_LOCATIONS; step++) {
+            int best = -1;
+            int bestDistance = INF;
+
+            Package* p = packageHead;
+
+            while (p != NULL) {
+                if (p->status == 1 && p->vehicleID == vehicleID &&
+                    !visited[p->destination]) {
+
+                    int path[MAX_LOCATIONS], count = 0;
+                    int d = shortestPath(current, p->destination, path, count);
+
                     if (d < bestDistance) {
                         bestDistance = d;
                         best = p->destination;
                     }
                 }
+
                 p = p->next;
             }
 
-            if (best == -1) break;
+            if (best == -1)
+                break;
+
+            // Step 2: Update route and travel cost
 
             int path[MAX_LOCATIONS], count = 0;
             shortestPath(current, best, path, count);
-            for (int i = 0; i < count; i++) {
-                if (i == 0 && foundAny) continue;
-                cout << path[i];
-                if (i < count - 1) cout << " -> ";
-            }
-            totalCost += bestDistance;
+
+            runCost = safeAdd(runCost, bestDistance);
             current = best;
             visited[best] = true;
-            foundAny = true;
-        }
-    }
 
-    if (!foundAny) cout << "No assigned destinations.";
-    cout << "\nEstimated travel cost: " << totalCost << "\n";
+            // Step 3: Complete packages at the selected destination
+
+            p = packageHead;
+
+            while (p != NULL) {
+                if (p->status == 1 && p->vehicleID == vehicleID &&
+                    p->destination == best) {
+
+                    int deliveryTime = safeAdd(currentTime, runCost);
+
+                    p->status = 2;
+                    p->vehicleID = -1;
+                    v->currentLoad -= p->weight;
+
+                    deliveredNow++;
+                    deliveredCount++;
+
+                    if (deliveryTime > p->deadline) {
+                        delayedCount++;
+                        cout << "Package " << p->id << " delivered late.\n";
+                    }
+                    else {
+                        cout << "Package " << p->id << " delivered on time.\n";
+                    }
+                }
+
+                p = p->next;
+            }
+        }
+
+        // Step 4: Update vehicle and delivery information
+
+        int newTotalTravelCost = safeAdd(totalTravelCost, runCost);
+        int newCurrentTime = safeAdd(currentTime, runCost);
+
+        if (v->currentLoad < 0)
+            v->currentLoad = 0;
+
+        v->location = current;
+        totalTravelCost = newTotalTravelCost;
+        currentTime = newCurrentTime;
+
+        // Step 5: Display delivery summary
+
+        cout << "Deliveries completed: " << deliveredNow << "\n";
+        cout << "Travel cost for this run: " << runCost << "\n";
+        cout << "Vehicle's new location: " << v->location << "\n";
+        cout << "Vehicle's remaining load: " << v->currentLoad << "\n";
+    }
+    catch (const overflow_error& e) {
+        cout << "\nDelivery calculation error: " << e.what() << endl;
+    }
+    catch (const exception& e) {
+        cout << "\nError completing deliveries: " << e.what() << endl;
+    }
 }
 
-void completeDeliveries(int vehicleID) {
-    Vehicle* v = findVehicle(vehicleID);
-    if (v == NULL) {
-        cout << "Vehicle not found.\n";
-        return;
-    }
-    if (!v->available) {
-        cout << "This vehicle is unavailable and cannot complete deliveries.\n";
-        return;
-    }
 
-    int deliveredNow = 0;
-    int current = v->location;
-    int runCost = 0;
-    bool visited[MAX_LOCATIONS] = {false};
-
-    for (int step = 0; step < MAX_LOCATIONS; step++) {
-        int best = -1;
-        int bestDistance = INF;
-
-        Package* p = packageHead;
-        while (p != NULL) {
-            if (p->status == 1 && p->vehicleID == vehicleID &&
-                !visited[p->destination]) {
-                int path[MAX_LOCATIONS], count = 0;
-                int d = shortestPath(current, p->destination, path, count);
-                if (d < bestDistance) {
-                    bestDistance = d;
-                    best = p->destination;
-                }
-            }
-            p = p->next;
-        }
-
-        if (best == -1) break;
-
-        int path[MAX_LOCATIONS], count = 0;
-        shortestPath(current, best, path, count);
-        runCost += bestDistance;
-        current = best;
-        visited[best] = true;
-
-        p = packageHead;
-        while (p != NULL) {
-            if (p->status == 1 && p->vehicleID == vehicleID &&
-                p->destination == best) {
-                p->status = 2;
-                p->vehicleID = -1;
-                v->currentLoad -= p->weight;
-                deliveredNow++;
-                deliveredCount++;
-                if (currentTime + runCost > p->deadline) {
-                    delayedCount++;
-                    cout << "Package " << p->id << " delivered late.\n";
-                } else {
-                    cout << "Package " << p->id << " delivered on time.\n";
-                }
-            }
-            p = p->next;
-        }
-    }
-
-    if (v->currentLoad < 0) v->currentLoad = 0;
-    v->location = current;
-    totalTravelCost += runCost;
-    currentTime += runCost;
-
-    cout << "Deliveries completed: " << deliveredNow << "\n";
-    cout << "Travel cost for this run: " << runCost << "\n";
-    cout << "Vehicle's new location: " << v->location << "\n";
-    cout << "Vehicle's remaining load: " << v->currentLoad << "\n";
-}
+// 5. Process queued events
 
 void processEvents() {
-    if (eventQueue.count == 0) {
-        cout << "There are no events to process.\n";
-        return;
-    }
+    try {
+        if (eventQueue.count == 0) {
+            cout << "There are no events to process.\n";
+            return;
+        }
 
-    Event e;
-    while (dequeueEvent(e)) {
-        if (e.type == 1) {
-            blockRoad(e.first, e.second);
-        } else if (e.type == 2) {
-            increaseTraffic(e.first, e.second, e.value);
-        } else if (e.type == 3) {
-            handleBreakdown(e.first);
-        } else if (e.type == 4) {
-            Package* p = findPackage(e.first);
-            if (p == NULL || p->status == 2 || p->status == 3 ||
-                e.value < 1 || e.value > 4) {
-                cout << "Priority change could not be applied.\n";
-            } else {
-                if (p->status == 1) {
-                    Vehicle* v = findVehicle(p->vehicleID);
+        Event e;
+
+        // Step 1: Process each event from the queue
+
+        while (dequeueEvent(e)) {
+            try {
+                if (e.type == 1) {
+                    blockRoad(e.first, e.second);
+                }
+                else if (e.type == 2) {
+                    increaseTraffic(e.first, e.second, e.value);
+                }
+                else if (e.type == 3) {
+                    handleBreakdown(e.first);
+                }
+                else if (e.type == 4) {
+                    Package* p = findPackage(e.first);
+
+                    if (p == NULL || p->status == 2 || p->status == 3 ||
+                        e.value < 1 || e.value > 4) {
+
+                        cout << "Priority change could not be applied.\n";
+                    }
+                    else {
+                        if (p->status == 1) {
+                            Vehicle* v = findVehicle(p->vehicleID);
+
+                            if (v != NULL) {
+                                v->currentLoad -= p->weight;
+
+                                if (v->currentLoad < 0)
+                                    v->currentLoad = 0;
+                            }
+
+                            p->status = 0;
+                            p->vehicleID = -1;
+                        }
+
+                        p->priority = e.value;
+
+                        cout << "Priority updated for package "
+                             << p->id << ".\n";
+                    }
+                }
+            }
+            catch (const exception& e) {
+                cout << "Error processing event: " << e.what() << endl;
+            }
+        }
+
+        // Step 2: Recheck previously assigned packages
+
+        Package* p = packageHead;
+
+        while (p != NULL) {
+            if (p->status == 1) {
+                Vehicle* v = findVehicle(p->vehicleID);
+
+                int path[MAX_LOCATIONS], count = 0;
+                int distance = INF;
+
+                if (v != NULL && v->available) {
+                    distance = shortestPath(
+                        v->location,
+                        p->destination,
+                        path,
+                        count
+                    );
+                }
+
+                if (distance == INF) {
                     if (v != NULL) {
                         v->currentLoad -= p->weight;
-                        if (v->currentLoad < 0) v->currentLoad = 0;
+
+                        if (v->currentLoad < 0)
+                            v->currentLoad = 0;
                     }
+
+                    cout << "Package " << p->id
+                         << " was unassigned because its destination is no longer reachable.\n";
+
                     p->status = 0;
                     p->vehicleID = -1;
                 }
-                p->priority = e.value;
-                cout << "Priority updated for package " << p->id << ".\n";
             }
+
+            p = p->next;
         }
+
+        // Step 3: Reassign pending packages
+
+        cout << "Events processed. Rechecking pending package assignments...\n";
+
+        assignPendingPackages();
     }
-
-    // Check packages that were already assigned before the road changes.
-    // If a destination is no longer reachable, return that package to pending.
-    Package* p = packageHead;
-    while (p != NULL) {
-        if (p->status == 1) {
-            Vehicle* v = findVehicle(p->vehicleID);
-            int path[MAX_LOCATIONS], count = 0;
-            int distance = INF;
-
-            if (v != NULL && v->available) {
-                distance = shortestPath(v->location, p->destination, path, count);
-            }
-
-            if (distance == INF) {
-                if (v != NULL) {
-                    v->currentLoad -= p->weight;
-                    if (v->currentLoad < 0) v->currentLoad = 0;
-                }
-                cout << "Package " << p->id
-                     << " was unassigned because its destination is no longer reachable.\n";
-                p->status = 0;
-                p->vehicleID = -1;
-            }
-        }
-        p = p->next;
+    catch (const overflow_error& e) {
+        cout << "\nEvent processing error: " << e.what() << endl;
     }
-
-    cout << "Events processed. Rechecking pending package assignments...\n";
-    assignPendingPackages();
+    catch (const exception& e) {
+        cout << "\nUnexpected error while processing events: "
+             << e.what() << endl;
+    }
 }
