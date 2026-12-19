@@ -79,6 +79,9 @@ void insertPriority(int packageID, int priority, int deadline);
 int removeHighestPriority();
 void displayPriorityQueue();
 void clearPackageData();
+void updatePackagePriority(int packageID, int newPriority);
+
+void removePriorityByID(int packageID);
 
 bool addVehicle(int id, float capacity, int location);
 Vehicle* findVehicle(int id);

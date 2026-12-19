@@ -327,19 +327,25 @@ void insertPriority(int packageID, int priority, int deadline) {
         return;
     }
 
+    // Check whether supplied information matches package information
+    if (priority != package->priority || deadline != package->deadline) {
+        cout << "Priority or deadline does not match the package record.\n";
+        return;
+    }
+
     // Create a new priority node
     PriorityNode* node = new PriorityNode;
 
     node->packageID = packageID;
-    node->priority = priority;
-    node->deadline = deadline;
+    node->priority = package->priority;
+    node->deadline = package->deadline;
     node->next = NULL;
 
     // Insert at the beginning if it has the highest priority
     if (priorityHead == NULL ||
-        priority > priorityHead->priority ||
-        (priority == priorityHead->priority &&
-         deadline < priorityHead->deadline)) {
+        node->priority > priorityHead->priority ||
+        (node->priority == priorityHead->priority &&
+         node->deadline < priorityHead->deadline)) {
 
         node->next = priorityHead;
         priorityHead = node;
@@ -352,9 +358,9 @@ void insertPriority(int packageID, int priority, int deadline) {
     PriorityNode* temp = priorityHead;
 
     while (temp->next != NULL &&
-           (temp->next->priority > priority ||
-           (temp->next->priority == priority &&
-            temp->next->deadline <= deadline))) {
+           (temp->next->priority > node->priority ||
+           (temp->next->priority == node->priority &&
+            temp->next->deadline <= node->deadline))) {
 
         temp = temp->next;
     }
@@ -449,4 +455,111 @@ void clearPackageData() {
     }
 
     cout << "Package data cleared successfully.\n";
+}
+
+
+// ==========================================
+// 10. UPDATE PACKAGE PRIORITY
+// ==========================================
+
+void updatePackagePriority(int packageID, int newPriority) {
+
+    // Find the package
+    Package* package = findPackage(packageID);
+
+    if (package == NULL) {
+        cout << "Cannot update: Package does not exist.\n";
+        return;
+    }
+
+    // Only pending packages can have their priority updated
+    if (package->status != 0) {
+        cout << "Cannot update: Package is not pending.\n";
+        return;
+    }
+
+    // Validate new priority
+    if (newPriority < 1 || newPriority > 4) {
+        cout << "Invalid priority. Priority must be between 1 and 4.\n";
+        return;
+    }
+
+    // Check whether the package is already in the priority queue
+    bool wasInQueue = false;
+
+    PriorityNode* temp = priorityHead;
+    PriorityNode* previous = NULL;
+
+    while (temp != NULL) {
+
+        if (temp->packageID == packageID) {
+
+            wasInQueue = true;
+
+            // Remove its old priority queue node
+            if (previous == NULL) {
+                priorityHead = temp->next;
+            }
+            else {
+                previous->next = temp->next;
+            }
+
+            delete temp;
+            break;
+        }
+
+        previous = temp;
+        temp = temp->next;
+    }
+
+    // Update the package's actual priority
+    package->priority = newPriority;
+
+    cout << "Package priority updated successfully.\n";
+
+    // Reinsert it if it was already in the priority queue
+    if (wasInQueue) {
+        insertPriority(packageID, package->priority, package->deadline);
+    }
+}
+
+
+// ==========================================
+// 11. REMOVE PACKAGE FROM PRIORITY QUEUE BY ID
+// ==========================================
+
+void removePriorityByID(int packageID) {
+
+    if (priorityHead == NULL) {
+        cout << "Priority queue is empty.\n";
+        return;
+    }
+
+    PriorityNode* temp = priorityHead;
+    PriorityNode* previous = NULL;
+
+    // Search for the package in the priority queue
+    while (temp != NULL) {
+
+        if (temp->packageID == packageID) {
+
+            // Remove the first node
+            if (previous == NULL) {
+                priorityHead = temp->next;
+            }
+            else {
+                previous->next = temp->next;
+            }
+
+            delete temp;
+
+            cout << "Package removed from priority queue.\n";
+            return;
+        }
+
+        previous = temp;
+        temp = temp->next;
+    }
+
+    cout << "Package was not found in the priority queue.\n";
 }

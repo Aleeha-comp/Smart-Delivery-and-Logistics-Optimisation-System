@@ -175,6 +175,37 @@ int main() {
 
     displayPriorityQueue();
 
+    // TEST: UPDATE PACKAGE PRIORITY
+
+cout << "\n--- TEST: UPDATE PACKAGE PRIORITY ---\n";
+
+updatePackagePriority(101, 4);
+
+displayPriorityQueue();
+
+
+// TEST: INVALID PRIORITY UPDATE
+
+cout << "\n--- TEST: INVALID PRIORITY UPDATE ---\n";
+
+updatePackagePriority(101, 5);
+
+
+// TEST: REMOVE PACKAGE BY ID
+
+cout << "\n--- TEST: REMOVE PACKAGE BY ID ---\n";
+
+removePriorityByID(102);
+
+displayPriorityQueue();
+
+
+// TEST: REMOVE NON-EXISTING PACKAGE FROM QUEUE
+
+cout << "\n--- TEST: REMOVE NON-EXISTING QUEUE ENTRY ---\n";
+
+removePriorityByID(999);
+
 
     // ======================================
     // TEST 14: CLEAR PACKAGE DATA
