@@ -81,7 +81,17 @@ void clearPackageData();
 
 bool addVehicle(int id, float capacity, int location);
 Vehicle* findVehicle(int id);
+
+float calculateVehicleUtilization(int id);
+
 void displayVehicles();
+void displayVehicleDetails(int id);
+void displayVehiclePackages(int vehicleID);
+
+bool changeVehicleAvailability(int id, bool newAvailability);
+bool removeVehicle(int id);
+bool updateVehicle(int id, float newCapacity, int newLocation);
+
 void assignPendingPackages();
 void assignOnePackage(Package* p);
 void handleBreakdown(int vehicleID);
