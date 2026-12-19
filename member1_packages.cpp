@@ -1,4 +1,6 @@
+
 #include <iostream>
+#include <iomanip>
 using namespace std;
 #include "project.h"
 
@@ -13,12 +15,39 @@ PriorityNode* priorityHead = NULL;
 bool addPackage(int id, int destination, float weight,
                 int priority, int deadline, int arrivalTime) {
 
-    // Validate package information
-    if (id <= 0 || !isValidLocation(destination) ||
-        weight <= 0 || priority < 1 || priority > 4 ||
-        deadline < 0 || arrivalTime < 0) {
+    // Validate package ID
+    if (id <= 0) {
+        cout << "Invalid package ID. ID must be greater than 0.\n";
+        return false;
+    }
 
-        cout << "Invalid package information.\n";
+    // Validate destination
+    if (!isValidLocation(destination)) {
+        cout << "Invalid destination. Please enter a valid location.\n";
+        return false;
+    }
+
+    // Validate weight
+    if (weight <= 0) {
+        cout << "Invalid package weight. Weight must be greater than 0.\n";
+        return false;
+    }
+
+    // Validate priority
+    if (priority < 1 || priority > 4) {
+        cout << "Invalid priority. Priority must be between 1 and 4.\n";
+        return false;
+    }
+
+    // Validate deadline
+    if (deadline < 0) {
+        cout << "Invalid deadline. Deadline cannot be negative.\n";
+        return false;
+    }
+
+    // Validate arrival time
+    if (arrivalTime < 0) {
+        cout << "Invalid arrival time. Arrival time cannot be negative.\n";
         return false;
     }
 
@@ -92,38 +121,59 @@ void displayPackages() {
         return;
     }
 
-    cout << "\n========== ALL PACKAGES ==========\n";
+    cout << "\n============================== ALL PACKAGES ==============================\n";
 
-    cout << "ID\tDestination\tWeight\tPriority\tDeadline\tArrival\tStatus\tVehicle\n";
+    cout << left
+         << setw(10) << "ID"
+         << setw(20) << "Destination"
+         << setw(12) << "Weight"
+         << setw(12) << "Priority"
+         << setw(14) << "Deadline"
+         << setw(12) << "Arrival"
+         << setw(14) << "Status"
+         << setw(12) << "Vehicle"
+         << "\n";
+
+    cout << "-------------------------------------------------------------------------------\n";
 
     Package* temp = packageHead;
 
     while (temp != NULL) {
 
-        cout << temp->id << "\t"
-             << getLocationName(temp->destination) << "\t"
-             << temp->weight << "\t"
-             << temp->priority << "\t\t"
-             << temp->deadline << "\t\t"
-             << temp->arrivalTime << "\t";
+        cout << left
+             << setw(10) << temp->id
+             << setw(20) << getLocationName(temp->destination)
+             << setw(12) << temp->weight
+             << setw(12) << temp->priority
+             << setw(14) << temp->deadline
+             << setw(12) << temp->arrivalTime;
 
         if (temp->status == 0) {
-            cout << "Pending";
+            cout << setw(14) << "Pending";
         }
         else if (temp->status == 1) {
-            cout << "Assigned";
+            cout << setw(14) << "Assigned";
         }
         else if (temp->status == 2) {
-            cout << "Delivered";
+            cout << setw(14) << "Delivered";
         }
         else if (temp->status == 3) {
-            cout << "Cancelled";
+            cout << setw(14) << "Cancelled";
         }
 
-        cout << "\t" << temp->vehicleID << "\n";
+        if (temp->vehicleID == -1) {
+            cout << "None";
+        }
+        else {
+            cout << temp->vehicleID;
+        }
+
+        cout << "\n";
 
         temp = temp->next;
     }
+
+    cout << "-------------------------------------------------------------------------------\n";
 }
 
 
@@ -206,7 +256,12 @@ void displayPackageDetails(int id) {
 
     cout << "Arrival Time: " << package->arrivalTime << "\n";
 
-    cout << "Vehicle ID: " << package->vehicleID << "\n";
+    if (package->vehicleID == -1) {
+        cout << "Vehicle ID: None\n";
+    }
+    else {
+        cout << "Vehicle ID: " << package->vehicleID << "\n";
+    }
 
     cout << "Status: ";
 
@@ -237,16 +292,13 @@ void insertPriority(int packageID, int priority, int deadline) {
     Package* package = findPackage(packageID);
 
     if (package == NULL) {
+        cout << "Cannot insert: Package does not exist.\n";
         return;
     }
 
     // Only pending packages can enter the priority queue
     if (package->status != 0) {
-        return;
-    }
-
-    // Validate priority
-    if (priority < 1 || priority > 4) {
+        cout << "Cannot insert: Package is not pending.\n";
         return;
     }
 
@@ -256,10 +308,23 @@ void insertPriority(int packageID, int priority, int deadline) {
     while (check != NULL) {
 
         if (check->packageID == packageID) {
+            cout << "Package is already in the priority queue.\n";
             return;
         }
 
         check = check->next;
+    }
+
+    // Validate priority
+    if (priority < 1 || priority > 4) {
+        cout << "Invalid priority. Priority must be between 1 and 4.\n";
+        return;
+    }
+
+    // Validate deadline
+    if (deadline < 0) {
+        cout << "Invalid deadline. Deadline cannot be negative.\n";
+        return;
     }
 
     // Create a new priority node
@@ -279,6 +344,7 @@ void insertPriority(int packageID, int priority, int deadline) {
         node->next = priorityHead;
         priorityHead = node;
 
+        cout << "Package inserted into priority queue.\n";
         return;
     }
 
@@ -296,6 +362,8 @@ void insertPriority(int packageID, int priority, int deadline) {
     // Insert the new node
     node->next = temp->next;
     temp->next = node;
+
+    cout << "Package inserted into priority queue.\n";
 }
 
 
