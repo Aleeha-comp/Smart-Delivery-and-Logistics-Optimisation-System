@@ -86,6 +86,7 @@ int main() {
         cout << "18. Complete deliveries for a vehicle\n";
         cout << "19. Compare route strategies\n";
         cout << "20. Display performance summary\n";
+        cout << "21. Display package details\n";
         cout << "0. Exit\n";
 
         choice = readInteger("Enter your choice: ");
@@ -180,7 +181,13 @@ int main() {
                 cout << "On-time delivery percentage: Not available yet.\n";
             }
             displayPendingPackages();
-        } else if (choice != 0) {
+            
+        }else if (choice == 21) {
+
+            int id = readInteger("Enter package ID: ");
+
+            displayPackageDetails(id);
+        }else if (choice != 0) {
             cout << "Invalid menu choice.\n";
         }
 

@@ -74,6 +74,7 @@ bool addPackage(int id, int destination, float weight, int priority, int deadlin
 Package* findPackage(int id);
 void displayPackages();
 void displayPendingPackages();
+void displayPackageDetails(int id);
 void insertPriority(int packageID, int priority, int deadline);
 int removeHighestPriority();
 void displayPriorityQueue();
