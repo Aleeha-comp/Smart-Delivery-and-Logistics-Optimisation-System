@@ -793,7 +793,7 @@ void cancelPackage(int packageID)
             }
         }
     }
-
+    removePriorityByID(packageID);
     package->status = 3;
     package->vehicleID = -1;
 
