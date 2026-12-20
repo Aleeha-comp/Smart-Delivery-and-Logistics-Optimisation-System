@@ -1,7 +1,18 @@
 #include <iostream>
 #include <stdexcept>
+#include <limits>
 using namespace std;
 #include "project.h"
+
+namespace {
+int safeAdd(int a, int b) {
+    if ((b > 0 && a > numeric_limits<int>::max() - b) ||
+        (b < 0 && a < numeric_limits<int>::min() - b)) {
+        throw overflow_error("integer addition overflow");
+    }
+    return a + b;
+}
+}
 
 EventQueue eventQueue;
 
