@@ -7,6 +7,7 @@ using namespace std;
 int road[MAX_LOCATIONS][MAX_LOCATIONS];
 string locationNames[MAX_LOCATIONS];
 int traffic[MAX_LOCATIONS][MAX_LOCATIONS];
+int blockedRoadCost[MAX_LOCATIONS][MAX_LOCATIONS];
 
 // VALIDATE LOCATION
 bool isValidLocation(int location){
@@ -25,6 +26,7 @@ void initializeRoads(){
                 road[i][j] = INF;
             }
             
+            blockedRoadCost[i][j] = INF;
             traffic[i][j] = LOW_TRAFFIC;
         }
     }
@@ -83,11 +85,16 @@ int getRoadCost(int a, int b){
 
 // BLOCK ROAD
 bool blockRoad(int a, int b){
-    if (!isValidLocation(a) || !isValidLocation(b) || 
-    a == b || road[a][b] == INF){
+
+    if (!isValidLocation(a) || !isValidLocation(b) ||
+        a == b || road[a][b] == INF){
+
         cout << "Invalid road or road does not exist.\n";
         return false;
     }
+
+    blockedRoadCost[a][b] = road[a][b];
+    blockedRoadCost[b][a] = road[b][a];
 
     road[a][b] = INF;
     road[b][a] = INF;
@@ -96,10 +103,32 @@ bool blockRoad(int a, int b){
     return true;
 }
 
+// REOPEN ROADS
+bool reopenRoad(int a, int b){
+    if (!isValidLocation(a) || !isValidLocation(b) || a == b){
+        cout << "Invalid location information.\n";
+        return false;
+    }
+
+    if (road[a][b] != INF || blockedRoadCost[a][b] == INF){
+        cout << "Road is not blocked or does not exist.\n";
+        return false;
+    }
+
+    road[a][b] = blockedRoadCost[a][b];
+    road[b][a] = blockedRoadCost[b][a];
+
+    blockedRoadCost[a][b] = INF;
+    blockedRoadCost[b][a] = INF;
+
+    cout << "Road reopened successfully.\n";
+    return true;
+}
+
 // INCREASE TRAFFIC COST
 bool increaseTraffic(int a, int b, int extraCost){
-    if (!isValidLocation(a) || !isValidLocation(b) || 
-    a == b || extraCost <= 0 || extraCost >= INF){
+    if (!isValidLocation(a) || !isValidLocation(b) ||
+        a == b || extraCost <= 0){
         cout << "Invalid traffic information.\n";
         return false;
     }
@@ -109,15 +138,28 @@ bool increaseTraffic(int a, int b, int extraCost){
         return false;
     }
 
-    if (road[a][b] >= INF - extraCost){
+    int currentCost = getEffectiveRoadCost(a, b);
+
+    if (currentCost >= INF - extraCost){
         cout << "Traffic cost is too large.\n";
         return false;
     }
 
-    road[a][b] += extraCost;
-    road[b][a] += extraCost;
+    int newTrafficCost = currentCost + extraCost - road[a][b];
 
-    cout << "Traffic cost updated successfully.\n";
+    if (newTrafficCost <= 0){
+        setTrafficCondition(a, b, LOW_TRAFFIC);
+    }
+
+    else if (newTrafficCost <= 3){
+        setTrafficCondition(a, b, MEDIUM_TRAFFIC);
+    }
+
+    else{
+        setTrafficCondition(a, b, HIGH_TRAFFIC);
+    }
+
+    cout << "Traffic condition updated successfully.\n";
     return true;
 }
 
@@ -177,20 +219,34 @@ int getEffectiveRoadCost(int a, int b){
     return road[a][b] + extraCost;
 }
 
-
 // DISPLAY ROAD NETWORK
 void displayRoads(){
     bool found = false;
 
     cout << "\n========== ROAD NETWORK ==========\n";
-
     for (int i = 0; i < MAX_LOCATIONS; i++){
         for (int j = i + 1; j < MAX_LOCATIONS; j++){
+
             if (road[i][j] != INF){
                 cout << locationNames[i] << " <-> "
-                    << locationNames[j]
-                    << " | Cost: " << road[i][j] << endl;
+                     << locationNames[j]
+                     << " | Base Cost: " << road[i][j]
+                     << " | Effective Cost: "
+                     << getEffectiveRoadCost(i, j);
 
+                if (traffic[i][j] == LOW_TRAFFIC){
+                    cout << " | Traffic: Low";
+                }
+
+                else if (traffic[i][j] == MEDIUM_TRAFFIC){
+                    cout << " | Traffic: Medium";
+                }
+
+                else{
+                    cout << " | Traffic: High";
+                }
+
+                cout << endl;
                 found = true;
             }
         }
@@ -247,7 +303,8 @@ int shortestPath(int start, int finish, int path[], int& pathCount){
         // Check neighboring locations
         for (int next = 0; next < MAX_LOCATIONS; next++){
             if (!visited[next] && road[current][next] != INF){
-                int newDistance = distance[current] + road[current][next];
+                int effectiveCost = getEffectiveRoadCost(current, next);
+                int newDistance = distance[current] + effectiveCost;
 
                 if (newDistance < distance[next]){
                     distance[next] = newDistance;
@@ -307,6 +364,9 @@ void compareStrategies(int vehicleID){
     bool optimizedDone[MAX_LOCATIONS] = {false};
     bool baselineDone[MAX_LOCATIONS] = {false};
 
+    cout << "\nOptimized Delivery Sequence:\n";
+    cout << getLocationName(optimizedLocation);
+
     // OPTIMIZED STRATEGY (Nearest destination first)
     for (int step = 0; step < MAX_LOCATIONS; step++){
         int bestDestination = -1;
@@ -341,6 +401,7 @@ void compareStrategies(int vehicleID){
         optimizedCost += bestDistance;
         optimizedLocation = bestDestination;
 
+        cout << " -> " << getLocationName(bestDestination);
         optimizedCount++;
     }
 
@@ -361,6 +422,9 @@ void compareStrategies(int vehicleID){
     // BASELINE STRATEGY (Package-list order)
     p = packageHead;
 
+    cout << "\n\nBaseline Delivery Sequence:\n";
+    cout << getLocationName(baselineLocation);
+
     while (p != NULL){
         if (p->status == 1 && p->vehicleID == vehicleID &&
             isValidLocation(p->destination) && !baselineDone[p->destination])
@@ -373,6 +437,7 @@ void compareStrategies(int vehicleID){
             int d = shortestPath(baselineLocation,p->destination,path,count);
 
             if (d != INF){
+                cout << " -> " << getLocationName(p->destination);
                 baselineCost += d;
                 baselineLocation = p->destination;
                 baselineCount++;
@@ -403,7 +468,6 @@ void compareStrategies(int vehicleID){
 
     // PERFORMANCE COMPARISON
     cout << "\n========== PERFORMANCE ==========\n";
-
     if (baselineCost > 0){
         float improvement = ((baselineCost - optimizedCost) * 100.0f) / baselineCost;
         cout << "Cost Improvement: " << improvement << "%\n";
@@ -467,4 +531,144 @@ void displayPath(int path[], int pathCount){
             cout << " -> ";
         }
     }
+}
+
+// FIND ALTERNATIVE ROUTE
+void findAlternativeRoute(int start, int finish){
+
+    cout << "\n========== ALTERNATIVE ROUTE ANALYSIS ==========\n";
+    if (!isValidLocation(start) || !isValidLocation(finish)){
+        cout << "Invalid starting or destination location.\n";
+        return;
+    }
+
+    int path[MAX_LOCATIONS];
+    int pathCount = 0;
+
+    // Find the best available route
+    int cost = shortestPath(start, finish, path, pathCount);
+
+    if (cost == INF){
+        cout << "No alternative route available.\n";
+        return;
+    }
+
+    cout << "Starting Location: " << getLocationName(start) << endl;
+    cout << "Destination: " << getLocationName(finish) << endl;
+
+    cout << "Alternative Route: ";
+    displayPath(path, pathCount);
+
+    cout << "\nTotal Travel Cost: " << cost << endl;
+}
+
+// AUTOMATIC TRAFFIC SIMULATION
+void updateTrafficByTime(){
+    int newTrafficLevel;
+
+    // Determine traffic according to simulation time
+    if (currentTime <= 10){
+        newTrafficLevel = LOW_TRAFFIC;
+    }
+
+    else if (currentTime <= 20){
+        newTrafficLevel = MEDIUM_TRAFFIC;
+    }
+
+    else if (currentTime <= 30){
+        newTrafficLevel = HIGH_TRAFFIC;
+    }
+
+    else{
+        newTrafficLevel = LOW_TRAFFIC;
+    }
+
+    cout << "\n========== AUTOMATIC TRAFFIC UPDATE ==========\n";
+    cout << "Current Simulation Time: " << currentTime << endl;
+
+    bool updated = false;
+
+    // Check all existing roads
+    for (int i = 0; i < MAX_LOCATIONS; i++){
+        for (int j = i + 1; j < MAX_LOCATIONS; j++){
+
+            if (road[i][j] != INF && traffic[i][j] != newTrafficLevel){
+                setTrafficCondition(i, j, newTrafficLevel);
+                updated = true;
+            }
+        }
+    }
+
+    if (newTrafficLevel == LOW_TRAFFIC){
+        cout << "Traffic Level: LOW\n";
+    }
+
+    else if (newTrafficLevel == MEDIUM_TRAFFIC){
+        cout << "Traffic Level: MEDIUM\n";
+    }
+
+    else{
+        cout << "Traffic Level: HIGH\n";
+    }
+
+    if (!updated){
+        cout << "No traffic changes required.\n";
+    }
+}
+
+// ROUTE ANALYTICS
+void analyzeRoute(int start, int finish){
+    cout << "\n========== ROUTE ANALYTICS ==========\n";
+
+    if (!isValidLocation(start) || !isValidLocation(finish)){
+        cout << "Invalid location information.\n";
+        return;
+    }
+
+    int path[MAX_LOCATIONS];
+    int pathCount = 0;
+
+    // Find shortest route
+    int effectiveCost = shortestPath(start, finish, path, pathCount);
+
+    if (effectiveCost == INF){
+        cout << "No route available for analysis.\n";
+        return;
+    }
+
+    int baseCost = 0;
+    int trafficCost = 0;
+
+    // Calculate route statistics
+    for (int i = 0; i < pathCount - 1; i++){
+        int a = path[i];
+        int b = path[i + 1];
+
+        baseCost += road[a][b];
+        trafficCost += getEffectiveRoadCost(a, b) - road[a][b];
+    }
+
+    int roadSegments = pathCount - 1;
+
+    cout << "\nStarting Location: " << getLocationName(start);
+    cout << "\nDestination: " << getLocationName(finish);
+
+    cout << "\nComplete Route: ";
+    displayPath(path, pathCount);
+
+    cout << "\n\nTotal Road Segments: " << roadSegments;
+    cout << "\nBase Travel Cost: " << baseCost;
+    cout << "\nTraffic Overhead: " << trafficCost;
+    cout << "\nEffective Travel Cost: " << effectiveCost;
+
+    if (roadSegments > 0){
+        float averageCost = (float)effectiveCost / roadSegments;
+        cout << "\nAverage Cost Per Road: " << averageCost;
+    }
+
+    else{
+        cout << "\nAverage Cost Per Road: 0";
+    }
+
+    cout << "\n";
 }

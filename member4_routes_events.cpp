@@ -339,6 +339,9 @@ void completeDeliveries(int vehicleID) {
         totalTravelCost = newTotalTravelCost;
         currentTime = newCurrentTime;
 
+        // Update traffic according to new simulation time
+        updateTrafficByTime();
+
         // Step 5: Display delivery summary
 
         cout << "Deliveries completed: " << deliveredNow << "\n";
