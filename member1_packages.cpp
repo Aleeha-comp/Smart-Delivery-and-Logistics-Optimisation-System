@@ -1,6 +1,7 @@
 
 #include <iostream>
 #include <iomanip>
+#include <new>       // For bad_alloc exception
 using namespace std;
 #include "project.h"
 
@@ -58,7 +59,15 @@ bool addPackage(int id, int destination, float weight,
     }
 
     // Create a new package node
-    Package* node = new Package;
+    Package* node = NULL;
+
+    try {
+        node = new Package;
+    }
+    catch (const bad_alloc&) {
+        cout << "Error: Not enough memory to add the package.\\n";
+        return false;
+    }
 
     node->id = id;
     node->destination = destination;
@@ -334,7 +343,15 @@ void insertPriority(int packageID, int priority, int deadline) {
     }
 
     // Create a new priority node
-    PriorityNode* node = new PriorityNode;
+    PriorityNode* node = NULL;
+
+    try {
+        node = new PriorityNode;
+    }
+    catch (const bad_alloc&) {
+        cout << "Error: Not enough memory to insert the package into the priority queue.\\n";
+        return;
+    }
 
     node->packageID = packageID;
     node->priority = package->priority;
