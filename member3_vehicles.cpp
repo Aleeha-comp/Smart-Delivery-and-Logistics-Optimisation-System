@@ -928,13 +928,13 @@ void cancelPackage(int packageID)
         }
     }
 
-    removePriorityByID(packageID);
+            if (package->status == 0)
+        {
+            removePriorityByID(packageID);
+        }
 
-    package->status = 3;
-    package->vehicleID = -1;
-
-    cout << "Package " << packageID
-         << " cancelled successfully.\n";
+        package->status = 3;
+        package->vehicleID = -1;
 }
 // ==========================================
 // 14. DISPLAY FLEET SUMMARY
