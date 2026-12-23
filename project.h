@@ -82,7 +82,7 @@ void displayPriorityQueue();
 void clearPackageData();
 void updatePackagePriority(int packageID, int newPriority);
 
-void removePriorityByID(int packageID);
+void removePriorityByID(int packageID, bool showMessage = true);
 
 bool addVehicle(int id, float capacity, int location);
 Vehicle* findVehicle(int id);

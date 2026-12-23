@@ -544,11 +544,12 @@ void updatePackagePriority(int packageID, int newPriority) {
 // ==========================================
 // 11. REMOVE PACKAGE FROM PRIORITY QUEUE BY ID
 // ==========================================
-
-void removePriorityByID(int packageID) {
+void removePriorityByID(int packageID, bool showMessage) {
 
     if (priorityHead == NULL) {
-        cout << "Priority queue is empty.\n";
+        if (showMessage){
+            cout << "Priority queue is empty.\n";
+        }
         return;
     }
 
@@ -569,8 +570,9 @@ void removePriorityByID(int packageID) {
             }
 
             delete temp;
-
-            cout << "Package removed from priority queue.\n";
+            if (showMessage){
+                cout << "Package removed from priority queue.\n";
+            }
             return;
         }
 
@@ -578,5 +580,8 @@ void removePriorityByID(int packageID) {
         temp = temp->next;
     }
 
-    cout << "Package was not found in the priority queue.\n";
+    if (showMessage){
+        cout << "Package was not found in the priority queue.\n";
+    }
+    
 }
