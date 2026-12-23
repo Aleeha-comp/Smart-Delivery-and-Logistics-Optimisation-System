@@ -66,7 +66,7 @@ bool updateRoadCost(int a, int b, int newCost){
     if (road[a][b] == INF) {
 
         if (blockedRoadCost[a][b] != INF) {
-            
+
             blockedRoadCost[a][b] = newCost;
             blockedRoadCost[b][a] = newCost;
 
@@ -170,8 +170,8 @@ bool increaseTraffic(int a, int b, int extraCost){
 
 // SET TRAFFIC CONDITION
 bool setTrafficCondition(int a, int b, int level){
-    if (!isValidLocation(a) || !isValidLocation(b) ||
-    a == b || level < LOW_TRAFFIC || level > HIGH_TRAFFIC){
+    if (!isValidLocation(a) || !isValidLocation(b) || a == b || 
+    level < LOW_TRAFFIC || level > HIGH_TRAFFIC){
 
         cout << "Invalid traffic information.\n";
         return false;

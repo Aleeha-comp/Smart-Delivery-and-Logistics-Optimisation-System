@@ -3,8 +3,8 @@
 2 University
 3 Hospital
 4 Airport
-5 Shopping Mall
-6 Location 6
-7 Location 7
-8 Location 8
-9 Location 9
+5 Amazon
+6 Blue Area
+7 Zeta Mall
+8 School
+9 Toyota Motors
