@@ -66,6 +66,7 @@ bool updateRoadCost(int a, int b, int newCost){
     if (road[a][b] == INF) {
 
         if (blockedRoadCost[a][b] != INF) {
+            
             blockedRoadCost[a][b] = newCost;
             blockedRoadCost[b][a] = newCost;
 
@@ -308,7 +309,7 @@ int shortestPath(int start, int finish, int path[], int& pathCount){
         for (int next = 0; next < MAX_LOCATIONS; next++){
             if (!visited[next] && road[current][next] != INF){
                 int effectiveCost = getEffectiveRoadCost(current, next);
-                
+
                 if (effectiveCost < INF && distance[current] <= INF - effectiveCost) {
                     int newDistance = distance[current] + effectiveCost;
 
