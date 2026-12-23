@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <cmath>
@@ -185,8 +186,16 @@ void addPackageMenu()
 
     if (addPackage(id, destination, weight, priority, deadline, arrival))
     {
-        cout << "Package is saved and will be considered after its arrival time.\n";
+        cout << "Package added and will be considered after its arrival time.\n";
     }
+}
+
+void autoSave()
+{
+    if (saveAllData())
+        cout << "Saved to Data.\n";
+    else
+        cerr << "SAVE FAILED. Check the Data folder and retry with option 10.\n";
 }
 
 void packageMenu()
@@ -255,6 +264,7 @@ void packageMenu()
                 cout << "Invalid package-menu option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -369,6 +379,7 @@ void vehicleMenu()
                 cout << "Invalid fleet-menu option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -488,6 +499,7 @@ void roadNetworkMenu()
                 cout << "Invalid road-network option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -586,6 +598,7 @@ void routeMenu()
                 cout << "Invalid route-menu option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -649,6 +662,7 @@ void deliveryMenu()
                 cout << "Invalid delivery-menu option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -720,6 +734,7 @@ void queueEventMenu()
                 cout << "Invalid event type.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -754,6 +769,7 @@ void eventMenu()
                 cout << "Invalid event-menu option.\n";
         }
 
+        if (choice != 0) autoSave();
     } while (choice != 0);
 }
 
@@ -866,6 +882,10 @@ int main()
     } while (startupChoice < 1 || startupChoice > 3);
 
 
+    if (startupChoice != 1 && ifstream("Data/simulation.txt").good() &&
+        !readYesNo("Replace your saved data? Y overwrites it, N keeps and loads it (Y/N): "))
+        startupChoice = 1;
+
     // OPTION 1: LOAD PREVIOUSLY SAVED DATA
 
     if (startupChoice == 1)
@@ -877,9 +897,8 @@ int main()
         else
         {
             cout << "\nNo saved data found or loading failed.\n";
-            cout << "Starting with an empty system instead.\n";
-
-            initializeSystem();
+            cout << "Closing to protect your files.\n";
+            return 1;
         }
     }
 
@@ -920,6 +939,8 @@ int main()
     }
 
 
+    if (startupChoice != 1) autoSave();
+
     // MAIN MENU
 
     int choice;
@@ -958,6 +979,7 @@ int main()
 
             case 7:
                 advanceSimulationTime();
+                autoSave();
                 break;
 
             case 8:
@@ -996,7 +1018,10 @@ int main()
                     if (loadAllData())
                         cout << "\nSaved system data loaded successfully.\n";
                     else
-                        cout << "\nNo saved data found or loading failed.\n";
+                    {
+                        cerr << "Load failed. Closing without overwriting files.\n";
+                        return 1;
+                    }
                 }
 
                 break;
@@ -1010,7 +1035,11 @@ int main()
                 if (saveAllData())
                     cout << "System data saved successfully.\n";
                 else
-                    cout << "Warning: System data could not be saved.\n";
+                {
+                    cout << "Save failed. Check Data and retry with option 10.\n";
+                    choice = -1;
+                    break;
+                }
 
                 cout << "Closing Smart Delivery System...\n";
                 break;

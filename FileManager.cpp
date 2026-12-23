@@ -18,6 +18,7 @@ bool savePackages()
     if (!file)
         return false;
 
+    file.precision(9);
     Package* p = packageHead;
 
     while (p != NULL)
@@ -116,6 +117,7 @@ bool saveVehicles()
     if (!file)
         return false;
 
+    file.precision(9);
     Vehicle* v = vehicleHead;
 
     while (v != NULL)
@@ -398,7 +400,7 @@ bool loadEvents()
     // Clear the existing event queue.
 
     eventQueue.front = 0;
-    eventQueue.rear = -1;
+    eventQueue.rear = 0;
     eventQueue.count = 0;
 
     int type, first, second, value;
@@ -497,7 +499,7 @@ bool saveAllData()
         locationsSaved && roadsSaved &&
         eventsSaved && simulationSaved)
     {
-        cout << "\nAll system data saved successfully.\n";
+
         return true;
     }
 
