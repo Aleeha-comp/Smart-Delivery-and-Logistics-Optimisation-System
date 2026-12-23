@@ -101,6 +101,8 @@ void assignPendingPackages();
 void assignOnePackage(Package* p);
 void handleBreakdown(int vehicleID);
 void cancelPackage(int packageID);
+void displayFleetSummary();
+void clearVehicles();
 
 void initializeRoads();
 bool addRoad(int a, int b, int cost);

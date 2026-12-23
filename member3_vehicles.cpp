@@ -1,5 +1,9 @@
 #include "project.h"
 #include <iostream>
+#include <cmath>
+#include <new>
+#include <climits>
+#include <cfloat>
 using namespace std;
 
 // Global vehicle linked list
@@ -35,7 +39,17 @@ bool addVehicle(int id, float capacity, int location)
         return false;
     }
 
-    Vehicle* newVehicle = new Vehicle;
+    Vehicle* newVehicle = NULL;
+
+    try
+    {
+        newVehicle = new Vehicle;
+    }
+    catch (const bad_alloc&)
+    {
+        cout << "Memory allocation failed. Vehicle was not added.\\n";
+        return false;
+    }
 
     newVehicle->id = id;
     newVehicle->capacity = capacity;
@@ -71,6 +85,11 @@ bool addVehicle(int id, float capacity, int location)
 
 Vehicle* findVehicle(int id)
 {
+    if (id <= 0)
+    {
+        return NULL;
+    }
+
     Vehicle* temp = vehicleHead;
 
     while (temp != NULL)
@@ -93,6 +112,11 @@ Vehicle* findVehicle(int id)
 
 float calculateVehicleUtilization(int id)
 {
+    if (id <= 0)
+    {
+        return -1;
+    }
+
     Vehicle* vehicle = findVehicle(id);
 
     if (vehicle == NULL)
@@ -100,9 +124,11 @@ float calculateVehicleUtilization(int id)
         return -1;
     }
 
-    if (vehicle->capacity <= 0)
+    if (!isfinite(vehicle->capacity) || vehicle->capacity <= 0 ||
+        !isfinite(vehicle->currentLoad) || vehicle->currentLoad < 0 ||
+        vehicle->currentLoad > vehicle->capacity)
     {
-        return 0;
+        return -1;
     }
 
     return (vehicle->currentLoad / vehicle->capacity) * 100.0f;
@@ -128,9 +154,18 @@ void displayVehicles()
     while (temp != NULL)
     {
         float remaining = temp->capacity - temp->currentLoad;
+        float utilization = 0;
 
-        float utilization =
-            (temp->currentLoad / temp->capacity) * 100.0f;
+        if (isfinite(temp->capacity) && temp->capacity > 0 &&
+            isfinite(temp->currentLoad) && temp->currentLoad >= 0 &&
+            temp->currentLoad <= temp->capacity)
+        {
+            utilization = (temp->currentLoad / temp->capacity) * 100.0f;
+        }
+        else
+        {
+            cout << "\\nWarning: Invalid capacity/load data detected.";
+        }
 
         cout << "\nVehicle ID: " << temp->id;
         cout << "\nCapacity: " << temp->capacity;
@@ -160,6 +195,12 @@ void displayVehicles()
 
 void displayVehicleDetails(int id)
 {
+    if (id <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return;
+    }
+
     Vehicle* vehicle = findVehicle(id);
 
     if (vehicle == NULL)
@@ -200,6 +241,12 @@ void displayVehicleDetails(int id)
 
 void displayVehiclePackages(int vehicleID)
 {
+    if (vehicleID <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return;
+    }
+
     Vehicle* vehicle = findVehicle(vehicleID);
 
     if (vehicle == NULL)
@@ -244,6 +291,12 @@ void displayVehiclePackages(int vehicleID)
 
 bool changeVehicleAvailability(int id, bool newAvailability)
 {
+    if (id <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return false;
+    }
+
     Vehicle* vehicle = findVehicle(id);
 
     if (vehicle == NULL)
@@ -283,6 +336,12 @@ bool changeVehicleAvailability(int id, bool newAvailability)
 
 bool removeVehicle(int id)
 {
+    if (id <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return false;
+    }
+
     Vehicle* temp = vehicleHead;
     Vehicle* previous = NULL;
 
@@ -344,10 +403,24 @@ void assignOnePackage(Package* p)
         return;
     }
 
+    if (p->id <= 0 || !isfinite(p->weight) || p->weight <= 0 ||
+        p->destination < 0 || p->destination >= MAX_LOCATIONS ||
+        p->deadline < 0 || p->arrivalTime < 0)
+    {
+        cout << "Package contains invalid ID, weight, location, or time data.\\n";
+        return;
+    }
+
     if (p->status != 0)
     {
         cout << "Package " << p->id
              << " is not pending.\n";
+        return;
+    }
+
+    if (currentTime < 0)
+    {
+        cout << "Current system time is invalid.\\n";
         return;
     }
 
@@ -381,7 +454,10 @@ void assignOnePackage(Package* p)
         // Step 4: Check vehicle availability and capacity
 
         if (v->available == true &&
-            v->capacity > 0 &&
+            isfinite(v->capacity) && v->capacity > 0 &&
+            isfinite(v->currentLoad) && v->currentLoad >= 0 &&
+            v->currentLoad <= v->capacity &&
+            isfinite(remainingCapacity) &&
             remainingCapacity >= p->weight)
         {
             // Step 5: Calculate shortest path using Dijkstra
@@ -402,6 +478,12 @@ void assignOnePackage(Package* p)
             if (distance >= 0 && distance < INF)
             {
                 // Step 6.1: Check deadline feasibility
+
+                if (distance > INT_MAX - currentTime)
+                {
+                    v = v->next;
+                    continue;
+                }
 
                 int estimatedArrival = currentTime + distance;
 
@@ -485,7 +567,25 @@ void assignOnePackage(Package* p)
     }
 
 
-    // Step 12: Assign package to selected vehicle
+    // Step 12: Final safety check before changing package/vehicle data
+
+    if (!isfinite(selected->currentLoad) ||
+        !isfinite(p->weight) ||
+        selected->currentLoad < 0 ||
+        p->weight <= 0 ||
+        selected->currentLoad + p->weight > selected->capacity)
+    {
+        cout << "Assignment cancelled: vehicle load/capacity data is invalid.\\n";
+        return;
+    }
+
+    if (selected->currentLoad > FLT_MAX - p->weight)
+    {
+        cout << "Assignment cancelled: load value would overflow.\\n";
+        return;
+    }
+
+    // Step 13: Assign package to selected vehicle
 
     selected->currentLoad += p->weight;
 
@@ -638,6 +738,12 @@ void assignPendingPackages()
 
 void handleBreakdown(int vehicleID)
 {
+    if (vehicleID <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return;
+    }
+
     Vehicle* vehicle = findVehicle(vehicleID);
 
     if (vehicle == NULL)
@@ -660,6 +766,13 @@ void handleBreakdown(int vehicleID)
     {
         if (temp->vehicleID == vehicleID && temp->status == 1)
         {
+            if (!isfinite(temp->weight) || temp->weight <= 0 ||
+                vehicle->currentLoad < temp->weight)
+            {
+                cout << "Invalid package weight/load data. Breakdown handling stopped.\\n";
+                return;
+            }
+
             vehicle->currentLoad -= temp->weight;
 
             temp->vehicleID = -1;
@@ -671,10 +784,7 @@ void handleBreakdown(int vehicleID)
         temp = temp->next;
     }
 
-    if (vehicle->currentLoad < 0)
-    {
-        vehicle->currentLoad = 0;
-    }
+    vehicle->currentLoad = 0;
 
     vehicle->available = false;
 
@@ -700,6 +810,12 @@ void handleBreakdown(int vehicleID)
 // ==========================================
 bool updateVehicle(int id, float newCapacity, int newLocation)
 {
+    if (id <= 0)
+    {
+        cout << "Invalid vehicle ID.\\n";
+        return false;
+    }
+
     Vehicle* vehicle = findVehicle(id);
 
     if (vehicle == NULL)
@@ -717,6 +833,12 @@ bool updateVehicle(int id, float newCapacity, int newLocation)
     if (newLocation < 0 || newLocation >= MAX_LOCATIONS)
     {
         cout << "Invalid location.\n";
+        return false;
+    }
+
+    if (!isfinite(vehicle->currentLoad) || vehicle->currentLoad < 0)
+    {
+        cout << "Vehicle has invalid current-load data. Update cancelled.\\n";
         return false;
     }
 
@@ -781,7 +903,14 @@ void cancelPackage(int packageID)
     {
         Vehicle* vehicle = findVehicle(package->vehicleID);
 
-       if (vehicle != NULL){
+        if (vehicle != NULL)
+        {
+            if (!isfinite(package->weight) || package->weight <= 0)
+            {
+                cout << "Package has invalid weight. Cancellation aborted.\\n";
+                return;
+            }
+
             if (vehicle->currentLoad >= package->weight)
             {
                 vehicle->currentLoad -= package->weight;
@@ -789,14 +918,110 @@ void cancelPackage(int packageID)
             else
             {
                 cout << "Warning: Vehicle load is inconsistent.\n";
-        
+                return;
             }
         }
+        else
+        {
+            cout << "Assigned vehicle not found.\n";
+            return;
+        }
     }
-    removePriorityByID(packageID);
-    package->status = 3;
-    package->vehicleID = -1;
 
-    cout << "Package " << packageID
-         << " cancelled successfully.\n";
+            if (package->status == 0)
+        {
+            removePriorityByID(packageID);
+        }
+
+        package->status = 3;
+        package->vehicleID = -1;
+}
+// ==========================================
+// 14. DISPLAY FLEET SUMMARY
+// ==========================================
+
+void displayFleetSummary()
+{
+    Vehicle* temp = vehicleHead;
+
+    int totalVehicles = 0;
+    int availableVehicles = 0;
+    int unavailableVehicles = 0;
+
+    float totalCapacity = 0;
+    float totalLoad = 0;
+
+    while (temp != NULL)
+    {
+        totalVehicles++;
+
+        if (temp->available)
+        {
+            availableVehicles++;
+        }
+        else
+        {
+            unavailableVehicles++;
+        }
+
+        if (isfinite(temp->capacity) && temp->capacity > 0 &&
+            isfinite(temp->currentLoad) && temp->currentLoad >= 0 &&
+            temp->currentLoad <= temp->capacity)
+        {
+            totalCapacity += temp->capacity;
+            totalLoad += temp->currentLoad;
+        }
+        else
+        {
+            cout << "\\nWarning: Invalid data in Vehicle "
+                 << temp->id << ". Excluded from capacity totals.";
+        }
+
+        temp = temp->next;
+    }
+
+    float utilization = 0;
+
+    if (totalCapacity > 0)
+    {
+        utilization =
+            (totalLoad / totalCapacity) * 100.0f;
+    }
+
+    cout << "\n========== FLEET SUMMARY ==========\n";
+
+    cout << "Total Vehicles: "
+         << totalVehicles << endl;
+
+    cout << "Available Vehicles: "
+         << availableVehicles << endl;
+
+    cout << "Unavailable Vehicles: "
+         << unavailableVehicles << endl;
+
+    cout << "Total Fleet Capacity: "
+         << totalCapacity << endl;
+
+    cout << "Total Fleet Load: "
+         << totalLoad << endl;
+
+    cout << "Overall Fleet Utilization: "
+         << utilization << "%\n";
+
+    cout << "===================================\n";
+}
+// ==========================================
+// 15. CLEAR VEHICLE LINKED LIST
+// ==========================================
+
+void clearVehicles()
+{
+    while (vehicleHead != NULL)
+    {
+        Vehicle* temp = vehicleHead;
+
+        vehicleHead = vehicleHead->next;
+
+        delete temp;
+    }
 }
