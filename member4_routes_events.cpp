@@ -5,7 +5,7 @@ using namespace std;
 #include "project.h"
 
 namespace {
-int safeAdd(int a, int b) {
+int safeAddDelivery(int a, int b) {
     if ((b > 0 && a > numeric_limits<int>::max() - b) ||
         (b < 0 && a < numeric_limits<int>::min() - b)) {
         throw overflow_error("integer addition overflow");
@@ -143,7 +143,7 @@ void displayRoute(int vehicleID, bool optimized) {
                                     cout << " -> ";
                             }
 
-                            totalCost = safeAdd(totalCost, d);
+                            totalCost = safeAddDelivery(totalCost, d);
                             current = p->destination;
                             visited[p->destination] = true;
                             foundAny = true;
@@ -204,7 +204,7 @@ void displayRoute(int vehicleID, bool optimized) {
                         cout << " -> ";
                 }
 
-                totalCost = safeAdd(totalCost, bestDistance);
+                totalCost = safeAddDelivery(totalCost, bestDistance);
                 current = best;
                 visited[best] = true;
                 foundAny = true;
@@ -293,7 +293,7 @@ void completeDeliveries(int vehicleID) {
             int path[MAX_LOCATIONS], count = 0;
             shortestPath(current, best, path, count);
 
-            runCost = safeAdd(runCost, bestDistance);
+            runCost = safeAddDelivery(runCost, bestDistance);
             current = best;
             visited[best] = true;
 
@@ -305,7 +305,7 @@ void completeDeliveries(int vehicleID) {
                 if (p->status == 1 && p->vehicleID == vehicleID &&
                     p->destination == best) {
 
-                    int deliveryTime = safeAdd(currentTime, runCost);
+                    int deliveryTime = safeAddDelivery(currentTime, runCost);
 
                     p->status = 2;
                     p->vehicleID = -1;
@@ -329,8 +329,8 @@ void completeDeliveries(int vehicleID) {
 
         // Step 4: Update vehicle and delivery information
 
-        int newTotalTravelCost = safeAdd(totalTravelCost, runCost);
-        int newCurrentTime = safeAdd(currentTime, runCost);
+        int newTotalTravelCost = safeAddDelivery(totalTravelCost, runCost);
+        int newCurrentTime = safeAddDelivery(currentTime, runCost);
 
         if (v->currentLoad < 0)
             v->currentLoad = 0;

@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <stdexcept>
 #include "project.h"
 
@@ -62,16 +63,19 @@ bool updateRoadCost(int a, int b, int newCost){
         return false;
     }
 
-    if (road[a][b] == INF){
-        cout << "Road does not exist.\n";
-        return false;
+    if (road[a][b] == INF) {
+
+        if (blockedRoadCost[a][b] != INF) {
+            blockedRoadCost[a][b] = newCost;
+            blockedRoadCost[b][a] = newCost;
+
+            cout << "Blocked road cost updated.\n";
+            return true;
+        }
     }
 
-    road[a][b] = newCost;
-    road[b][a] = newCost;
-
-    cout << "Road cost updated successfully.\n";
-    return true;
+    cout << "Road does not exist.\n";
+    return false;
 }
 
 // GET ROAD COST
@@ -304,11 +308,14 @@ int shortestPath(int start, int finish, int path[], int& pathCount){
         for (int next = 0; next < MAX_LOCATIONS; next++){
             if (!visited[next] && road[current][next] != INF){
                 int effectiveCost = getEffectiveRoadCost(current, next);
-                int newDistance = distance[current] + effectiveCost;
+                
+                if (effectiveCost < INF && distance[current] <= INF - effectiveCost) {
+                    int newDistance = distance[current] + effectiveCost;
 
-                if (newDistance < distance[next]){
-                    distance[next] = newDistance;
-                    previous[next] = current;
+                    if (newDistance < distance[next]) {
+                        distance[next] = newDistance;
+                        previous[next] = current;
+                    }
                 }
             }
         }
