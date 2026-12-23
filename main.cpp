@@ -4,6 +4,7 @@
 #include <climits>
 #include <string>
 #include "project.h"
+#include "FileManager.h"
 
 using namespace std;
 
@@ -833,6 +834,8 @@ void displayMainMenu()
     cout << "7.  Advance Simulation Time\n";
     cout << "8.  Display Complete System Overview\n";
     cout << "9.  Display Performance Summary\n";
+    cout << "10. Save System Data\n";
+    cout << "11. Load Saved System Data\n";
     cout << "0.  Exit\n";
 
     cout << "----------------------------------------------------\n";
@@ -847,8 +850,9 @@ int main()
     cout << "====================================================\n";
 
     cout << "\nChoose how you want to start:\n";
-    cout << "1. Load demonstration data\n";
-    cout << "2. Start with an empty system and enter my own data\n";
+    cout << "1. Load previously saved data\n";
+    cout << "2. Load demonstration data\n";
+    cout << "3. Start with an empty system\n";
 
     int startupChoice;
 
@@ -856,18 +860,47 @@ int main()
     {
         startupChoice = readInteger("Your choice: ");
 
-        if (startupChoice != 1 && startupChoice != 2)
-            cout << "Please choose 1 or 2.\n";
+        if (startupChoice < 1 || startupChoice > 3)
+            cout << "Please choose 1, 2 or 3.\n";
 
-    } while (startupChoice != 1 && startupChoice != 2);
+    } while (startupChoice < 1 || startupChoice > 3);
+
+
+    // OPTION 1: LOAD PREVIOUSLY SAVED DATA
 
     if (startupChoice == 1)
     {
+        if (loadAllData())
+        {
+            cout << "\nPreviously saved data loaded successfully.\n";
+        }
+        else
+        {
+            cout << "\nNo saved data found or loading failed.\n";
+            cout << "Starting with an empty system instead.\n";
+
+            initializeSystem();
+        }
+    }
+
+
+    // OPTION 2: LOAD DEMONSTRATION DATA
+
+    else if (startupChoice == 2)
+    {
+        initializeSystem();
         addSampleData();
+
         cout << "\nDemonstration data loaded successfully.\n";
     }
+
+
+    // OPTION 3: START WITH EMPTY SYSTEM
+
     else
     {
+        initializeSystem();
+
         cout << "\nThe system is ready for your own data.\n";
 
         if (readYesNo("Would you like to name the locations now? (Y/N): "))
@@ -875,6 +908,7 @@ int main()
             for (int i = 0; i < MAX_LOCATIONS; i++)
             {
                 cout << "\nLocation ID " << i << "\n";
+
                 string name = readText("Enter location name: ");
 
                 if (!name.empty())
@@ -885,11 +919,15 @@ int main()
         cout << "\nNext, add roads, vehicles and packages from their respective menus.\n";
     }
 
+
+    // MAIN MENU
+
     int choice;
 
     do
     {
         displayMainMenu();
+
         choice = readInteger("Enter your choice: ");
 
         switch (choice)
@@ -924,10 +962,12 @@ int main()
 
             case 8:
                 cout << "\n========== COMPLETE SYSTEM OVERVIEW ==========\n";
+
                 displayLocations();
                 displayRoads();
                 displayPackages();
                 displayVehicles();
+
                 cout << "Queued events: " << eventQueue.count << "\n";
                 cout << "==============================================\n";
                 break;
@@ -936,9 +976,45 @@ int main()
                 displayPerformanceSummary();
                 break;
 
-            case 0:
-                cout << "\nClosing Smart Delivery System...\n";
+
+            // SAVE DATA
+
+            case 10:
+                if (saveAllData())
+                    cout << "\nSystem data saved successfully.\n";
+                else
+                    cout << "\nError: System data could not be saved.\n";
+
                 break;
+
+
+            // LOAD DATA
+
+            case 11:
+                if (readYesNo("Loading will replace current system data. Continue? (Y/N): "))
+                {
+                    if (loadAllData())
+                        cout << "\nSaved system data loaded successfully.\n";
+                    else
+                        cout << "\nNo saved data found or loading failed.\n";
+                }
+
+                break;
+
+
+            // EXIT
+
+            case 0:
+                cout << "\nSaving system data before closing...\n";
+
+                if (saveAllData())
+                    cout << "System data saved successfully.\n";
+                else
+                    cout << "Warning: System data could not be saved.\n";
+
+                cout << "Closing Smart Delivery System...\n";
+                break;
+
 
             default:
                 cout << "Invalid main-menu choice. Please try again.\n";
@@ -946,11 +1022,14 @@ int main()
 
     } while (choice != 0);
 
-    // Release dynamically allocated linked-list nodes.
+
+    // RELEASE DYNAMICALLY ALLOCATED MEMORY
+
     clearPackageData();
     clearVehicles();
 
-    cout << "All dynamically allocated package, priority and vehicle data released.\n";
+    cout << "\nAll dynamically allocated package, priority and vehicle data released.\n";
+
     cout << "Thank you for using Smart Delivery & Logistics System.\n";
 
     return 0;
