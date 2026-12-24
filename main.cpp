@@ -136,7 +136,15 @@ void addSampleData()
     addPackage(3, 5, 8, 2, 45, 0);
     addPackage(4, 2, 6, 1, 50, 0);
     addPackage(5, 1, 5, 4, 12, 0);
+
+     
+
+    enqueueEvent(1, 1, 2, 0);  // Block road
+    enqueueEvent(2, 2, 3, 5);  // Increase traffic
+    enqueueEvent(3, 102, 0, 0); // Vehicle breakdown
+    enqueueEvent(4, 3, 0, 4);  // Change package priority
 }
+
 
 void displayLocations()
 {

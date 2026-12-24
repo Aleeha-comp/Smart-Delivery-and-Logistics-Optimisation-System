@@ -410,10 +410,7 @@ void processEvents() {
                             p->vehicleID = -1;
                         }
 
-                        p->priority = e.value;
-
-                        cout << "Priority updated for package "
-                             << p->id << ".\n";
+                        updatePackagePriority(p->id, e.value);
                     }
                 }
                 else {
