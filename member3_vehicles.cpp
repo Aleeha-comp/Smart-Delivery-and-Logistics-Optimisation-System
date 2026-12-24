@@ -411,21 +411,17 @@ void assignOnePackage(Package* p)
         return;
     }
 
-    if (p->status != 0)
-    {
-        cout << "Package " << p->id
-             << " is not pending.\n";
+    if (p->status != 0){
+        cout << "Package " << p->id << " is not pending.\n";
         return;
     }
 
-    if (currentTime < 0)
-    {
+    if (currentTime < 0){
         cout << "Current system time is invalid.\\n";
         return;
     }
 
-    if (p->arrivalTime > currentTime)
-    {
+    if (p->arrivalTime > currentTime){
         cout << "Package " << p->id
              << " has not arrived yet.\n";
         return;
@@ -442,14 +438,11 @@ void assignOnePackage(Package* p)
 
     Vehicle* v = vehicleHead;
 
-
     // Step 3: Search all registered vehicles
 
-    while (v != NULL)
-    {
+    while (v != NULL){
         float remainingCapacity =
             v->capacity - v->currentLoad;
-
 
         // Step 4: Check vehicle availability and capacity
 
@@ -458,8 +451,7 @@ void assignOnePackage(Package* p)
             isfinite(v->currentLoad) && v->currentLoad >= 0 &&
             v->currentLoad <= v->capacity &&
             isfinite(remainingCapacity) &&
-            remainingCapacity >= p->weight)
-        {
+            remainingCapacity >= p->weight){
             // Step 5: Calculate shortest path using Dijkstra
 
             int path[MAX_LOCATIONS];
@@ -472,15 +464,12 @@ void assignOnePackage(Package* p)
                 count
             );
 
-
             // Step 6: Ignore unreachable destinations
 
-            if (distance >= 0 && distance < INF)
-            {
+            if (distance >= 0 && distance < INF) {
                 // Step 6.1: Check deadline feasibility
 
-                if (distance > INT_MAX - currentTime)
-                {
+                if (distance > INT_MAX - currentTime){
                     v = v->next;
                     continue;
                 }
@@ -510,7 +499,6 @@ void assignOnePackage(Package* p)
                 {
                     selectVehicle = true;
                 }
-
 
                 // Step 9: If distances are equal,
                 // prefer lower vehicle utilisation
@@ -624,7 +612,7 @@ void assignOnePackage(Package* p)
         {
             cout << " -> ";
         }
-    }
+    } 
 
     cout << endl;
 }
